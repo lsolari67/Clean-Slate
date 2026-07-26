@@ -77,6 +77,24 @@ port.
   `cascade` scenario starts with a felony that blocks 1203.4 directly, and
   shows 1203.4 re-evaluate and fire *after* Prop 47 fires — logged as
   separate, later steps. Re-evaluation is capped at 3 passes.
+- **Milestone 4** — adult (18–20) minor-in-possession path. PC 1203.4a
+  dismissal for no-probation misdemeanors/infractions (one-year clock,
+  sentence complied, sharing the fines and not-charged criteria), plus a
+  downstream outcome: both dismissal mechanisms cascade into a
+  `conviction_dismissed` criterion that gates Employment application
+  relief (Lab. Code § 432.7 / Fair Chance Act). The `mip` scenario shows
+  the chain: 1203.4 blocked → 1203.4a fires → dismissal cascade →
+  employment relief fires.
+
+## Persistence gotcha
+
+`jac run` persists the root graph in `backend/.jac/data/` between
+invocations. `build_graph` is therefore a reset-and-rebuild (it deletes
+existing criterion/mechanism nodes first), and `main.jac` calls it
+explicitly so CLI runs always reflect the current encoding. A served
+backend (`jac start`) lazy-builds only into an *empty* store — after
+editing `graph.jac`, delete `backend/.jac/data/` (or run `jac run
+main.jac` once) so the server doesn't traverse a stale graph.
 
 ## Not done yet (explicitly out of scope this pass)
 

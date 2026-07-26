@@ -65,11 +65,67 @@
       "next_step": null
     },
     {
+      "node_id": "c_misd_or_infraction",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Offense is a misdemeanor or infraction -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_probation_not_granted",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Probation was not granted (fine / community service sentence) -- not met.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_one_year_elapsed",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "At least one year since judgment -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_conviction_dismissed",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Conviction dismissed by the court -- insufficient information.",
+      "citation": null,
+      "next_step": null
+    },
+    {
       "node_id": "m_pc_1203_4",
       "type": "mechanism",
       "status": "blocked",
       "detail": "Blocked by unmet criterion: Probation completed (currently false).",
       "citation": "Cal. Penal Code \u00a7 1203.4; Judicial Council forms CR-180/CR-181",
+      "next_step": null
+    },
+    {
+      "node_id": "m_prop_47",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Offense is a Prop 47-eligible category (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1170.18 (Proposition 47)",
+      "next_step": null
+    },
+    {
+      "node_id": "m_pc_1203_4a",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Probation was not granted (fine / community service sentence) (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1203.4a; Judicial Council forms CR-180/CR-181",
+      "next_step": null
+    },
+    {
+      "node_id": "m_lab_432_7",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Conviction dismissed by the court (currently unknown).",
+      "citation": "Cal. Lab. Code \u00a7 432.7(a); Gov. Code \u00a7 12952 (Fair Chance Act)",
       "next_step": null
     }
   ]
