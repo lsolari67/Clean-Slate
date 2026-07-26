@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Slate — Record Clearance Pathfinder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+  :root{
+    --bg:#0a0e14; --panel:#111823; --panel-2:#0d131c; --border:#1f2937;
+    --text:#e5e9f0; --dim:#5b6675;
+    --criterion:#374151; --mechanism:#374151;
+    --fired-c:#34d399; --fired-m:#60a5fa; --evaluating:#c084fc; --blocked:#f87171;
+    --edge-elig:#94a3b8; --edge-cascade:#f2b134;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  #app{display:grid;grid-template-columns:300px 1fr 360px;height:calc(100vh - 40px);}
+  .panel{padding:16px;overflow-y:auto;border-right:1px solid var(--border);}
+  .panel:last-child{border-right:none;}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 12px;}
+  textarea{width:100%;height:110px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);
+    border-radius:8px;padding:10px;font-size:14px;resize:vertical;}
+  button{cursor:pointer;font-family:inherit;}
+  #findBtn{width:100%;margin-top:10px;padding:11px;background:var(--fired-m);color:#04101f;border:none;
+    border-radius:8px;font-weight:700;font-size:14px;}
+  #findBtn:hover{filter:brightness(1.1);}
+  #findBtn:disabled{opacity:.5;cursor:default;}
+  #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;}
+  .chip{background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:6px 12px;
+    font-size:12px;color:var(--text);}
+  .chip b{color:var(--dim);font-weight:600;margin-right:4px;}
+  .chip.skeleton{color:transparent;background:linear-gradient(90deg,#1a2332 25%,#243248 37%,#1a2332 63%);
+    background-size:400% 100%;animation:shimmer 1.2s infinite;min-width:70px;}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+
+  #graphWrap{position:relative;background:var(--panel-2);}
+  svg{width:100%;height:100%;display:block;}
+  .node-label{fill:#dfe6f0;font-size:13px;font-weight:600;pointer-events:none;text-anchor:middle;}
+  .gate-label{fill:var(--blocked);font-size:11px;font-weight:600;text-anchor:middle;}
+  .edge{fill:none;stroke:var(--border);stroke-width:2;opacity:.6;transition:stroke .3s,opacity .3s;}
+  .edge.cascade{stroke-dasharray:6 5;}
+  .edge.lit.eligibility{stroke:var(--edge-elig);opacity:1;stroke-width:3;}
+  .edge.lit.cascade{stroke:var(--edge-cascade);opacity:1;stroke-width:3;}
+  .node-shape{stroke:var(--border);stroke-width:2;fill:#141b26;transition:fill .3s,stroke .3s;}
+  .node.criterion.fired .node-shape{stroke:var(--fired-c);fill:#0f2a20;}
+  .node.mechanism.fired .node-shape{stroke:var(--fired-m);fill:#0d2138;}
+  .node.blocked .node-shape{stroke:var(--blocked);fill:#2a1414;}
+  .node.evaluating .node-shape{stroke:var(--evaluating);fill:#20142e;animation:pulse 1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{stroke-opacity:.5}50%{stroke-opacity:1}}
+
+  .legend{position:absolute;bottom:12px;left:12px;font-size:11px;color:var(--dim);
+    background:rgba(10,14,20,.8);border:1px solid var(--border);border-radius:8px;padding:8px 12px;
+    display:flex;gap:16px;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend .sw{width:14px;height:14px;display:inline-block;border-radius:3px;border:2px solid;}
+
+  .demo-controls{position:absolute;top:12px;right:12px;display:flex;gap:6px;z-index:5;}
+  .demo-controls button{background:var(--panel);color:var(--text);border:1px solid var(--border);
+    border-radius:6px;padding:6px 10px;font-size:11px;}
+  .demo-controls button:hover{border-color:var(--dim);}
+
+  #cards{display:flex;flex-direction:column;gap:12px;}
+  .card{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px;
+    animation:fadeIn .4s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .card h3{margin:0 0 8px;font-size:15px;color:var(--fired-m);}
+  .card .next-step{background:#0d1a12;border-left:3px solid var(--fired-c);padding:8px 10px;border-radius:6px;
+    font-size:13px;margin-bottom:8px;}
+  .card .next-step b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--fired-c);margin-bottom:3px;}
+  .card .rule{font-size:12.5px;color:var(--text);margin-bottom:6px;}
+  .card .citation a{color:var(--edge-elig);font-size:12px;}
+  .card .referral{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;color:var(--dim);}
+  .card .referral a{color:var(--fired-m);}
+  .card.pending{opacity:.7;}
+  .card.pending h3{color:var(--evaluating);}
+
+  #footer{height:40px;display:flex;align-items:center;justify-content:center;background:var(--panel);
+    border-top:1px solid var(--border);font-size:12px;color:var(--dim);text-align:center;padding:0 12px;}
+  #footer b{color:#f0b429;}
+  .empty-hint{color:var(--dim);font-size:13px;margin-top:8px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="panel" id="left">
+    <h2>Your situation</h2>
+    <textarea id="input" placeholder="felony drug possession in 2016, completed probation, no new charges since"></textarea>
+    <button id="findBtn">Find My Paths</button>
+    <div class="empty-hint" id="hint">Extraction will pull structured facts from your text.</div>
+    <div id="chips"></div>
+  </div>
+
+  <div class="panel" id="graphWrap" style="border-right:1px solid var(--border);">
+    <div class="demo-controls">
+      <button id="btnHappy">▶ Run canned demo</button>
+      <button id="btnCounter">⛔ Counter-case</button>
+      <button id="btnReset">↺ Reset</button>
+    </div>
+    <svg id="graph" viewBox="0 0 1100 520" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend">
+      <span><i class="sw" style="border-radius:50%;border-color:var(--dim)"></i>criterion</span>
+      <span><i class="sw" style="border-color:var(--dim)"></i>mechanism</span>
+      <span><i class="sw" style="border:none;border-top:2px solid var(--edge-elig);border-radius:0;width:16px;height:0"></i>eligibility</span>
+      <span><i class="sw" style="border:none;border-top:2px dashed var(--edge-cascade);border-radius:0;width:16px;height:0"></i>cascade</span>
+      <span><i class="sw" style="border-color:var(--fired-c)"></i>fired</span>
+      <span><i class="sw" style="border-color:var(--blocked)"></i>blocked</span>
+      <span><i class="sw" style="border-color:var(--evaluating)"></i>evaluating</span>
+    </div>
+  </div>
+
+  <div class="panel" id="right">
+    <h2>Reachable relief</h2>
+    <div id="cards"></div>
+  </div>
+</div>
+<div id="footer">This is a screening tool, not legal advice. <b>&nbsp;Confirm eligibility with a legal aid clinic.</b></div>
+
+<script>
+const USE_MOCK = true; // flip to false once /extract and /traverse are live on the Jac backend
+
+/* ---------- graph layout (fixed positions; this is a fixed small graph, not a force sim) ---------- */
+const NODES = [
+  {id:'c1', type:'criterion', label:'Probation\ncompleted', x:130, y:130},
+  {id:'c2', type:'criterion', label:'No new charges\nsince', x:130, y:390},
+  {id:'m1', type:'mechanism', label:'PC 1203.4\nDismissal', x:430, y:260},
+  {id:'c6', type:'criterion', label:'Conviction now\ndismissed', x:700, y:130},
+  {id:'c3', type:'criterion', label:'No prior serious /\nviolent offense', x:700, y:390},
+  {id:'m2', type:'mechanism', label:'Prop 47\nReduction', x:970, y:100},
+  {id:'m3', type:'mechanism', label:'Prop 64 Marijuana\nRelief', x:970, y:420},
+];
+const EDGES = [
+  {from:'c1', to:'m1', kind:'eligibility'},
+  {from:'c2', to:'m1', kind:'eligibility'},
+  {from:'m1', to:'c6', kind:'cascade'},
+  {from:'c6', to:'m2', kind:'eligibility'},
+  {from:'c3', to:'m2', kind:'eligibility'},
+  {from:'c6', to:'m3', kind:'eligibility'},
+];
+const nodeById = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+/* ---------- mock backend ---------- */
+const MOCK = {
+  extractHappy: { facts: { offense_category:'Drug possession (felony)', year:'2016', sentence_type:'Felony probation',
+      probation_status:'Completed', current_status:'No new charges' } },
+  extractCounter: { facts: { offense_category:'Drug possession (felony)', year:'2016', sentence_type:'Felony probation',
+      probation_status:'Currently on probation', current_status:'No new charges' } },
+  traverseHappy: { steps: [
+    {node_id:'c1', type:'criterion', status:'fired', detail:'Probation completed with no violations recorded.'},
+    {node_id:'c2', type:'criterion', status:'fired', detail:'No new charges filed since the 2016 offense.'},
+    {node_id:'m1', type:'mechanism', status:'fired',
+      detail:'Completed probation plus a clean record satisfy the PC 1203.4 dismissal requirements.',
+      citation:'Cal. Penal Code § 1203.4', citation_url:'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=1203.4',
+      next_step:'File form CR-180 (Petition for Dismissal) with the Superior Court in the county of conviction.'},
+    {node_id:'c6', type:'criterion', status:'fired', detail:'Dismissal under 1203.4 reopens eligibility review for further relief (cascade).'},
+    {node_id:'c3', type:'criterion', status:'fired', detail:'No prior serious or violent felony convictions on record.'},
+    {node_id:'m2', type:'mechanism', status:'fired',
+      detail:'Dismissed conviction plus no serious priors qualify the offense for reduction to a misdemeanor.',
+      citation:'Cal. Penal Code § 1170.18 (Prop 47)', citation_url:'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=1170.18',
+      next_step:'File a Prop 47 petition with the Superior Court, referencing the dismissed case number.'},
+    {node_id:'m3', type:'mechanism', status:'evaluating', detail:'Checking discretionary "unreasonable risk to public safety" factor…'},
+    {node_id:'m3', type:'mechanism', status:'fired',
+      detail:'No disqualifying risk factors found in the available record.',
+      citation:'Cal. Health & Safety Code § 11361.8 (Prop 64)', citation_url:'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=11361.8',
+      next_step:'File a Prop 64 petition to redesignate or dismiss the marijuana-related count.'},
+  ]},
+  traverseCounter: { steps: [
+    {node_id:'c1', type:'criterion', status:'blocked', detail:'Still actively serving probation.',
+      gate_label:'gated: still on probation — eligible in 14 months'},
+    {node_id:'c2', type:'criterion', status:'fired', detail:'No new charges filed since the 2016 offense.'},
+    {node_id:'m1', type:'mechanism', status:'blocked', detail:'Requires probation completion before a 1203.4 dismissal can be filed.',
+      gate_label:'gated: still on probation — eligible in 14 months'},
+  ]},
+};
+
+/* ---------- svg render ---------- */
+const svg = d3.select('#graph');
+const edgeSel = svg.selectAll('.edge').data(EDGES).enter().append('path')
+  .attr('class', d => 'edge ' + d.kind)
+  .attr('id', d => 'e-' + d.from + '-' + d.to)
+  .attr('d', d => edgePath(nodeById[d.from], nodeById[d.to]));
+
+function edgePath(a, b){
+  return `M${a.x},${a.y} L${b.x},${b.y}`;
+}
+
+const nodeG = svg.selectAll('.node').data(NODES).enter().append('g')
+  .attr('class', d => 'node ' + d.type)
+  .attr('id', d => 'n-' + d.id)
+  .attr('transform', d => `translate(${d.x},${d.y})`);
+
+nodeG.each(function(d){
+  const g = d3.select(this);
+  if (d.type === 'criterion') {
+    g.append('circle').attr('class','node-shape').attr('r', 48);
+  } else {
+    g.append('rect').attr('class','node-shape').attr('x',-75).attr('y',-38).attr('width',150).attr('height',76).attr('rx',14);
+  }
+  const lines = d.label.split('\n');
+  const text = g.append('text').attr('class','node-label').attr('y', -6 * (lines.length - 1));
+  lines.forEach((line,i) => text.append('tspan').attr('x',0).attr('dy', i===0?0:16).text(line));
+  g.append('text').attr('class','gate-label').attr('y', d.type==='criterion' ? 66 : 54).style('display','none');
+});
+
+/* ---------- animation engine ---------- */
+let timers = [];
+let fired = new Set();
+
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+function resetGraph(){
+  clearTimers();
+  fired.clear();
+  nodeG.attr('class', d => 'node ' + d.type);
+  nodeG.select('.gate-label').style('display','none');
+  edgeSel.attr('class', d => 'edge ' + d.kind);
+  document.getElementById('cards').innerHTML = '';
+  document.getElementById('chips').innerHTML = '';
+  document.getElementById('hint').style.display = 'block';
+  document.getElementById('findBtn').disabled = false;
+}
+
+function litEdgesInto(nodeId){
+  EDGES.filter(e => e.to === nodeId && fired.has(e.from)).forEach(e => {
+    d3.select('#e-' + e.from + '-' + e.to).classed('lit', true);
+  });
+}
+
+function applyStep(step){
+  const g = d3.select('#n-' + step.node_id);
+  const gateLabel = g.select('.gate-label');
+  g.attr('class', 'node ' + step.type); // clear previous state (e.g. evaluating -> fired)
+  gateLabel.style('display','none');
+
+  if (step.status === 'fired') {
+    fired.add(step.node_id);
+    g.classed('fired', true);
+    litEdgesInto(step.node_id);
+  } else if (step.status === 'blocked') {
+    g.classed('blocked', true);
+    if (step.gate_label) {
+      gateLabel.style('display','block').text(step.gate_label);
+    }
+    litEdgesInto(step.node_id);
+  } else if (step.status === 'evaluating') {
+    g.classed('evaluating', true);
+  }
+
+  if (step.type === 'mechanism') {
+    if (step.status === 'evaluating') addPendingCard(step);
+    else if (step.status === 'fired') resolveCard(step);
+  }
+}
+
+function nodeTitle(id){ return nodeById[id].label.replace('\n',' '); }
+
+function addPendingCard(step){
+  const el = document.createElement('div');
+  el.className = 'card pending';
+  el.id = 'card-' + step.node_id;
+  el.innerHTML = `<h3>⏳ ${nodeTitle(step.node_id)}</h3><div class="rule">${step.detail}</div>`;
+  document.getElementById('cards').appendChild(el);
+}
+
+function resolveCard(step){
+  let el = document.getElementById('card-' + step.node_id);
+  if (!el) { el = document.createElement('div'); el.id = 'card-' + step.node_id; document.getElementById('cards').appendChild(el); }
+  el.className = 'card';
+  el.innerHTML = `
+    <h3>✅ ${nodeTitle(step.node_id)}</h3>
+    <div class="next-step"><b>Next step</b>${step.next_step}</div>
+    <div class="rule">${step.detail}</div>
+    <div class="citation">📖 <a href="${step.citation_url}" target="_blank" rel="noopener">${step.citation}</a></div>
+    <div class="referral">Talk it through with a legal aid clinic: <a href="https://rootandrebound.org/" target="_blank" rel="noopener">Root &amp; Rebound</a></div>
+  `;
+}
+
+function playSteps(steps){
+  clearTimers();
+  steps.forEach((step, i) => {
+    const t = setTimeout(() => applyStep(step), i * 550);
+    timers.push(t);
+  });
+}
+
+/* ---------- fact chips ---------- */
+const CHIP_FIELDS = [
+  ['offense_category','Offense'], ['year','Year'], ['sentence_type','Sentence'],
+  ['probation_status','Probation'], ['current_status','Since'],
+];
+
+function showChipsLoading(){
+  document.getElementById('hint').style.display = 'none';
+  const wrap = document.getElementById('chips');
+  wrap.innerHTML = CHIP_FIELDS.map(() => `<div class="chip skeleton">loading</div>`).join('');
+}
+
+function showChips(facts){
+  const wrap = document.getElementById('chips');
+  wrap.innerHTML = CHIP_FIELDS.map(([key,label]) =>
+    `<div class="chip"><b>${label}</b>${facts[key]}</div>`).join('');
+}
+
+/* ---------- mock / live fetch ---------- */
+function extract(text){
+  if (USE_MOCK) {
+    const counter = /still on probation|currently on probation|active probation/i.test(text);
+    return new Promise(res => setTimeout(() => res(counter ? MOCK.extractCounter : MOCK.extractHappy), 700));
+  }
+  return fetch('/extract', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})})
+    .then(r => r.json());
+}
+
+function traverse(facts){
+  if (USE_MOCK) {
+    const counter = facts.probation_status !== 'Completed';
+    return new Promise(res => setTimeout(() => res(counter ? MOCK.traverseCounter : MOCK.traverseHappy), 200));
+  }
+  return fetch('/traverse', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({facts})})
+    .then(r => r.json());
+}
+
+async function run(text){
+  resetGraph();
+  document.getElementById('input').value = text;
+  document.getElementById('findBtn').disabled = true;
+  showChipsLoading();
+  const { facts } = await extract(text);
+  showChips(facts);
+  const { steps } = await traverse(facts);
+  playSteps(steps);
+  document.getElementById('findBtn').disabled = false;
+}
+
+document.getElementById('findBtn').addEventListener('click', () => {
+  const text = document.getElementById('input').value.trim();
+  if (text) run(text);
+});
+document.getElementById('btnHappy').addEventListener('click', () =>
+  run('felony drug possession in 2016, completed probation, no new charges since'));
+document.getElementById('btnCounter').addEventListener('click', () =>
+  run('felony drug possession in 2016, currently on probation, no new charges since'));
+document.getElementById('btnReset').addEventListener('click', () => { resetGraph(); document.getElementById('input').value=''; });
+</script>
+</body>
+</html>
