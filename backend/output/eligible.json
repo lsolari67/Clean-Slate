@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "node_id": "c_probation_completed",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Probation completed -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_fines_paid",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Fines and restitution paid -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_no_state_prison",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "No state prison sentence for this offense -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_not_currently_charged",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Not currently charged with an offense -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_current_offense_level",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Current offense level is a misdemeanor -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_offense_category",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Offense is a Prop 47-eligible category -- not met.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_dollar_threshold",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Property value under $950 (TODO: verify threshold) -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_no_serious_violent_sex_priors",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "No prior serious/violent/sex offense -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "m_pc_1203_4",
+      "type": "mechanism",
+      "status": "fired",
+      "detail": "All 5 criteria satisfied.",
+      "citation": "Cal. Penal Code \u00a7 1203.4; Judicial Council forms CR-180/CR-181",
+      "next_step": "File form CR-180 (Petition for Dismissal) with the superior court in the county of conviction, or contact a legal aid clinic."
+    },
+    {
+      "node_id": "m_prop_47",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Offense is a Prop 47-eligible category (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1170.18 (Proposition 47)",
+      "next_step": null
+    }
+  ]
+}
