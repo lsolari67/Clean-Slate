@@ -12,7 +12,7 @@ scope. Run with:
     jac run main.jac
 """
 
-import from graph { pathfinder }
+import from graph { build_graph, pathfinder }
 import from extract { extract }
 import json;
 
@@ -24,7 +24,8 @@ glob FACTS_ELIGIBLE: dict[str, any] = {
     "current_offense_level": "misdemeanor",
     "offense_category": "dui",
     "offense_value_usd": None,
-    "priors_serious_violent_sex": False
+    "priors_serious_violent_sex": False,
+    "year": 2016
 };
 
 glob FACTS_BLOCKED: dict[str, any] = {
@@ -35,7 +36,8 @@ glob FACTS_BLOCKED: dict[str, any] = {
     "current_offense_level": "misdemeanor",
     "offense_category": "dui",
     "offense_value_usd": None,
-    "priors_serious_violent_sex": False
+    "priors_serious_violent_sex": False,
+    "year": 2016
 };
 
 glob FACTS_CASCADE: dict[str, any] = {
@@ -46,7 +48,24 @@ glob FACTS_CASCADE: dict[str, any] = {
     "current_offense_level": "felony",
     "offense_category": "drug_possession",
     "offense_value_usd": None,
-    "priors_serious_violent_sex": False
+    "priors_serious_violent_sex": False,
+    "year": 2016
+};
+
+"""Adult (18-20) minor-in-possession: fine paid, no probation granted.
+Path: 1203.4 blocked (no probation to complete) -> 1203.4a fires on the
+one-year clock -> cascade marks the conviction dismissed -> employment
+application relief fires."""
+glob FACTS_MIP: dict[str, any] = {
+    "probation_status": "none",
+    "fines_paid": True,
+    "sentence_type": "fine",
+    "currently_charged": False,
+    "current_offense_level": "misdemeanor",
+    "offense_category": "minor_in_possession",
+    "offense_value_usd": None,
+    "priors_serious_violent_sex": False,
+    "year": 2022
 };
 
 def run_scenario(name: str, facts: dict[str, any]) -> None {
@@ -60,7 +79,11 @@ def run_scenario(name: str, facts: dict[str, any]) -> None {
 }
 
 with entry:__main__ {
+    # Explicit rebuild: the persisted store may hold a graph encoded by an
+    # older version of graph.jac; build_graph resets and rewires it.
+    build_graph();
     run_scenario("eligible", FACTS_ELIGIBLE);
     run_scenario("blocked", FACTS_BLOCKED);
     run_scenario("cascade", FACTS_CASCADE);
+    run_scenario("mip", FACTS_MIP);
 }

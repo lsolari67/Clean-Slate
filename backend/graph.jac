@@ -7,6 +7,8 @@ via a `cascade` edge -- which is what lets granting one mechanism reopen
 eligibility for another.
 """
 
+import datetime;
+
 node criterion {
     has id: str,
         label: str,
@@ -74,6 +76,26 @@ def evaluate_criterion(kind: str, facts: dict[str, any]) -> str {
         v = facts.get("priors_serious_violent_sex");
         if v is None { return "unknown"; }
         return "false" if v else "true";
+    } elif kind == "misdemeanor_or_infraction" {
+        v = facts.get("current_offense_level");
+        if v is None { return "unknown"; }
+        return "true" if v in ["misdemeanor", "infraction"] else "false";
+    } elif kind == "probation_not_granted" {
+        v = facts.get("probation_status");
+        if v is None { return "unknown"; }
+        return "true" if v == "none" else "false";
+    } elif kind == "one_year_since_judgment" {
+        # Year-granularity approximation of 1203.4a's "one year from the
+        # date of pronouncement of judgment" clock -- a conviction late in
+        # the year reads as eligible slightly early. Fine for screening;
+        # the clinic referral is the precision layer.
+        v = facts.get("year");
+        if v is None { return "unknown"; }
+        return "true" if datetime.date.today().year - v >= 1 else "false";
+    } elif kind == "conviction_dismissed" {
+        v = facts.get("conviction_dismissed");
+        if v is None { return "unknown"; }
+        return "true" if v else "false";
     }
     return "unknown";
 }
@@ -120,6 +142,8 @@ def evaluate_mechanisms(facts: dict[str, any]) -> list[dict[str, any]] {
                         effect_desc = edges[0].effect if edges else "";
                         if m.id == "m_prop_47" and target.kind == "current_offense_level" {
                             facts["current_offense_level"] = "misdemeanor";
+                        } elif m.id in ["m_pc_1203_4", "m_pc_1203_4a"] and target.kind == "conviction_dismissed" {
+                            facts["conviction_dismissed"] = True;
                         }
                         target.satisfied = evaluate_criterion(target.kind, facts);
                         log.append({
@@ -152,10 +176,20 @@ def evaluate_mechanisms(facts: dict[str, any]) -> list[dict[str, any]] {
     return log;
 }
 
-"""Wire the shared criterion/mechanism graph under root. Call once
-per process -- calling twice would duplicate nodes.
+"""Wire the shared criterion/mechanism graph under root.
+
+Idempotent: clears any previously built criterion/mechanism nodes first.
+`jac run` persists root in .jac/data/ between invocations, so without the
+reset a rerun would stack duplicate nodes -- and, worse, a graph encoded
+by an older version of this file would silently shadow the current one.
 """
 def build_graph {
+    for n in [root-->[?:criterion]] {
+        del n;
+    }
+    for n in [root-->[?:mechanism]] {
+        del n;
+    }
     c_probation = criterion(
         id="c_probation_completed", label="Probation completed", kind="probation_completed"
     );
@@ -192,10 +226,31 @@ def build_graph {
         label="No prior serious/violent/sex offense",
         kind="prior_serious_violent_sex_flag"
     );
+    c_misd_or_infraction = criterion(
+        id="c_misd_or_infraction",
+        label="Offense is a misdemeanor or infraction",
+        kind="misdemeanor_or_infraction"
+    );
+    c_no_probation = criterion(
+        id="c_probation_not_granted",
+        label="Probation was not granted (fine / community service sentence)",
+        kind="probation_not_granted"
+    );
+    c_one_year = criterion(
+        id="c_one_year_elapsed",
+        label="At least one year since judgment",
+        kind="one_year_since_judgment"
+    );
+    c_dismissed = criterion(
+        id="c_conviction_dismissed",
+        label="Conviction dismissed by the court",
+        kind="conviction_dismissed"
+    );
 
     for c in [
         c_probation, c_fines, c_no_prison, c_not_charged, c_offense_level,
-        c_offense_category, c_dollar_threshold, c_no_serious_priors
+        c_offense_category, c_dollar_threshold, c_no_serious_priors,
+        c_misd_or_infraction, c_no_probation, c_one_year, c_dismissed
     ] {
         root ++> c;
     }
@@ -212,8 +267,29 @@ def build_graph {
         citation="Cal. Penal Code § 1170.18 (Proposition 47)",
         next_step="File a Prop 47 petition for reduction to a misdemeanor with the superior court in the county of conviction."
     );
+    # Typical adult (18-20) minor-in-possession path: B&P 25662 sentences
+    # are usually a fine / community service with no probation granted, so
+    # relief runs through 1203.4a's one-year clock rather than 1203.4.
+    # TODO: verify whether a first B&P 25662 offense charges as a
+    # misdemeanor or an infraction before demo -- 1203.4a covers both.
+    # TODO: the VC 13202.5 under-21 license suspension is a known collateral
+    # consequence of MIP, not yet modeled (time-based, not petition relief).
+    m_1203_4a = mechanism(
+        id="m_pc_1203_4a",
+        label="PC 1203.4a Dismissal (no probation)",
+        citation="Cal. Penal Code § 1203.4a; Judicial Council forms CR-180/CR-181",
+        next_step="File form CR-180 (Petition for Dismissal) with the superior court in the county of conviction once a year has passed since judgment, or contact a legal aid clinic."
+    );
+    m_employment = mechanism(
+        id="m_lab_432_7",
+        label="Employment application relief",
+        citation="Cal. Lab. Code § 432.7(a); Gov. Code § 12952 (Fair Chance Act)",
+        next_step="Once the dismissal is granted, most California employers may not ask about or consider the dismissed conviction -- confirm how to answer specific applications with a legal aid clinic."
+    );
     root ++> m_1203_4;
     root ++> m_prop47;
+    root ++> m_1203_4a;
+    root ++> m_employment;
 
     c_probation +>:eligibility(requirement="must be true"):+> m_1203_4;
     c_fines +>:eligibility(requirement="must be true"):+> m_1203_4;
@@ -225,7 +301,17 @@ def build_graph {
     c_dollar_threshold +>:eligibility(requirement="must be under $950 or not applicable"):+> m_prop47;
     c_no_serious_priors +>:eligibility(requirement="must be true (no disqualifying priors)"):+> m_prop47;
 
+    c_misd_or_infraction +>:eligibility(requirement="must be a misdemeanor or infraction"):+> m_1203_4a;
+    c_no_probation +>:eligibility(requirement="probation must not have been granted"):+> m_1203_4a;
+    c_one_year +>:eligibility(requirement="one year must have passed since judgment"):+> m_1203_4a;
+    c_fines +>:eligibility(requirement="sentence fully complied with (fines / community service)"):+> m_1203_4a;
+    c_not_charged +>:eligibility(requirement="must be false (not currently charged)"):+> m_1203_4a;
+
+    c_dismissed +>:eligibility(requirement="a dismissal mechanism must have fired"):+> m_employment;
+
     m_prop47 +>:cascade(effect="sets current_offense_level = misdemeanor"):+> c_offense_level;
+    m_1203_4 +>:cascade(effect="sets conviction_dismissed = true"):+> c_dismissed;
+    m_1203_4a +>:cascade(effect="sets conviction_dismissed = true"):+> c_dismissed;
 }
 
 walker:pub pathfinder {

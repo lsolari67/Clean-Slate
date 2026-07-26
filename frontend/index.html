@@ -103,7 +103,7 @@
       <button id="btnCounter">⛔ Counter-case</button>
       <button id="btnReset">↺ Reset</button>
     </div>
-    <svg id="graph" viewBox="0 0 1250 660" preserveAspectRatio="xMidYMid meet"></svg>
+    <svg id="graph" viewBox="0 0 1250 1000" preserveAspectRatio="xMidYMid meet"></svg>
     <div class="legend">
       <span><i class="sw" style="border-radius:50%;border-color:var(--dim)"></i>criterion</span>
       <span><i class="sw" style="border-color:var(--dim)"></i>mechanism</span>
@@ -138,6 +138,12 @@ const NODES = [
   {id:'c_dollar_threshold', type:'criterion', label:'Under $950\n(property value)', x:900, y:200},
   {id:'c_no_serious_violent_sex_priors', type:'criterion', label:'No serious/violent/\nsex priors', x:900, y:330},
   {id:'m_prop_47', type:'mechanism', label:'Prop 47\nReduction', x:1080, y:200},
+  {id:'c_misd_or_infraction', type:'criterion', label:'Misdemeanor\nor infraction', x:130, y:640},
+  {id:'c_probation_not_granted', type:'criterion', label:'Probation\nnot granted', x:130, y:770},
+  {id:'c_one_year_elapsed', type:'criterion', label:'One year\nsince judgment', x:130, y:900},
+  {id:'m_pc_1203_4a', type:'mechanism', label:'PC 1203.4a\nDismissal', x:440, y:770},
+  {id:'c_conviction_dismissed', type:'criterion', label:'Conviction\ndismissed', x:720, y:870},
+  {id:'m_lab_432_7', type:'mechanism', label:'Employment\napplication relief', x:1010, y:870},
 ];
 const EDGES = [
   {from:'c_probation_completed', to:'m_pc_1203_4', kind:'eligibility'},
@@ -149,6 +155,14 @@ const EDGES = [
   {from:'c_dollar_threshold', to:'m_prop_47', kind:'eligibility'},
   {from:'c_no_serious_violent_sex_priors', to:'m_prop_47', kind:'eligibility'},
   {from:'m_prop_47', to:'c_current_offense_level', kind:'cascade'},
+  {from:'c_misd_or_infraction', to:'m_pc_1203_4a', kind:'eligibility'},
+  {from:'c_probation_not_granted', to:'m_pc_1203_4a', kind:'eligibility'},
+  {from:'c_one_year_elapsed', to:'m_pc_1203_4a', kind:'eligibility'},
+  {from:'c_fines_paid', to:'m_pc_1203_4a', kind:'eligibility'},
+  {from:'c_not_currently_charged', to:'m_pc_1203_4a', kind:'eligibility'},
+  {from:'c_conviction_dismissed', to:'m_lab_432_7', kind:'eligibility'},
+  {from:'m_pc_1203_4', to:'c_conviction_dismissed', kind:'cascade'},
+  {from:'m_pc_1203_4a', to:'c_conviction_dismissed', kind:'cascade'},
 ];
 const nodeById = Object.fromEntries(NODES.map(n => [n.id, n]));
 

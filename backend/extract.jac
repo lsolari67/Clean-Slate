@@ -18,6 +18,12 @@ glob PROP47_CATEGORIES: dict[str, list[str]] = {
 };
 
 def guess_offense_category(text: str) -> str {
+    # Checked before the Prop 47 loop: the bare "possession" phrase there
+    # would otherwise swallow "minor in possession".
+    if ("minor in possession" in text or "underage drinking" in text
+            or "underage possession" in text or "mip" in text.split()) {
+        return "minor_in_possession";
+    }
     for (category, phrases) in PROP47_CATEGORIES.items() {
         for phrase in phrases {
             if phrase in text {
@@ -69,11 +75,20 @@ walker:pub extract {
             positive=["new charge", "currently charged", "pending charge", "recently arrested"],
             negative=["no new charge", "no charges since", "no pending charge", "without new charge"]
         );
-        probation_status = "current" if negated_phrase_flag(
+        if any(p in t for p in [
+            "no probation", "never on probation", "wasn't on probation",
+            "not put on probation", "just paid a fine", "just a fine", "only a fine"
+        ]) {
+            probation_status = "none";
+        } elif negated_phrase_flag(
             t,
             positive=["still on probation", "currently on probation", "active probation", "on probation now"],
             negative=["completed probation", "finished probation", "off probation"]
-        ) else "completed";
+        ) {
+            probation_status = "current";
+        } else {
+            probation_status = "completed";
+        }
         sentence_type = "state_prison" if negated_phrase_flag(
             t,
             positive=["state prison", "prison sentence", "served prison time"],
@@ -84,9 +99,17 @@ walker:pub extract {
             positive=["prior violent", "prior serious felony", "prior sex offense", "violent priors"],
             negative=["no prior violent", "no prior serious", "no violent priors", "no priors"]
         );
-        if "felony" in t {
+        offense_category = guess_offense_category(t);
+        if "infraction" in t {
+            current_offense_level = "infraction";
+        } elif "felony" in t {
             current_offense_level = "felony";
         } elif "misdemeanor" in t {
+            current_offense_level = "misdemeanor";
+        } elif offense_category == "minor_in_possession" {
+            # MIP is never a felony; default to misdemeanor when the story
+            # doesn't say. TODO: verify first-offense misdemeanor vs
+            # infraction charging under B&P 25662.
             current_offense_level = "misdemeanor";
         } else {
             current_offense_level = "felony";
@@ -98,7 +121,7 @@ walker:pub extract {
             "sentence_type": sentence_type,
             "currently_charged": currently_charged,
             "current_offense_level": current_offense_level,
-            "offense_category": guess_offense_category(t),
+            "offense_category": offense_category,
             "offense_value_usd": guess_dollar_value(t),
             "priors_serious_violent_sex": priors_serious_violent_sex,
             "year": guess_year(t),

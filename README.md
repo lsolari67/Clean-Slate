@@ -30,9 +30,13 @@ Every path ends with the statute that applied and a referral — never just a ve
 Roughly in order of stability:
 
 1. **Dismissal after completed probation** — the most stable mechanism.
-2. **Felony → misdemeanor reduction** — Prop 47 (2014).
-3. **Marijuana conviction relief** — Prop 64 (2016).
-4. **Automatic relief** — SB 731 / AB 1076 (newest layer; verify current scope before relying on it).
+2. **Dismissal without probation** — PC 1203.4a (fine/community-service
+   sentences, e.g. the typical adult minor-in-possession case; one-year clock).
+3. **Felony → misdemeanor reduction** — Prop 47 (2014).
+4. **Employment application relief** — Lab. Code § 432.7 / Fair Chance Act,
+   unlocked by either dismissal via a cascade edge.
+5. **Marijuana conviction relief** — Prop 64 (2016). *(not yet encoded)*
+6. **Automatic relief** — SB 731 / AB 1076 (newest layer; verify current scope before relying on it). *(not yet encoded)*
 
 ## Architecture
 

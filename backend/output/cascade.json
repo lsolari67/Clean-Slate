@@ -65,6 +65,38 @@
       "next_step": null
     },
     {
+      "node_id": "c_misd_or_infraction",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Offense is a misdemeanor or infraction -- not met.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_probation_not_granted",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Probation was not granted (fine / community service sentence) -- not met.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_one_year_elapsed",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "At least one year since judgment -- confirmed.",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "c_conviction_dismissed",
+      "type": "criterion",
+      "status": "blocked",
+      "detail": "Conviction dismissed by the court -- insufficient information.",
+      "citation": null,
+      "next_step": null
+    },
+    {
       "node_id": "m_pc_1203_4",
       "type": "mechanism",
       "status": "blocked",
@@ -89,12 +121,44 @@
       "next_step": null
     },
     {
+      "node_id": "m_pc_1203_4a",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Offense is a misdemeanor or infraction (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1203.4a; Judicial Council forms CR-180/CR-181",
+      "next_step": null
+    },
+    {
+      "node_id": "m_lab_432_7",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Conviction dismissed by the court (currently unknown).",
+      "citation": "Cal. Lab. Code \u00a7 432.7(a); Gov. Code \u00a7 12952 (Fair Chance Act)",
+      "next_step": null
+    },
+    {
       "node_id": "m_pc_1203_4",
       "type": "mechanism",
       "status": "fired",
       "detail": "All 5 criteria satisfied.",
       "citation": "Cal. Penal Code \u00a7 1203.4; Judicial Council forms CR-180/CR-181",
       "next_step": "File form CR-180 (Petition for Dismissal) with the superior court in the county of conviction, or contact a legal aid clinic."
+    },
+    {
+      "node_id": "c_conviction_dismissed",
+      "type": "criterion",
+      "status": "fired",
+      "detail": "Cascade from PC 1203.4 Dismissal: sets conviction_dismissed = true",
+      "citation": null,
+      "next_step": null
+    },
+    {
+      "node_id": "m_lab_432_7",
+      "type": "mechanism",
+      "status": "fired",
+      "detail": "All 1 criteria satisfied.",
+      "citation": "Cal. Lab. Code \u00a7 432.7(a); Gov. Code \u00a7 12952 (Fair Chance Act)",
+      "next_step": "Once the dismissal is granted, most California employers may not ask about or consider the dismissed conviction -- confirm how to answer specific applications with a legal aid clinic."
     }
   ]
 }
