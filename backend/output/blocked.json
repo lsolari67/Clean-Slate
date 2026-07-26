@@ -71,6 +71,14 @@
       "detail": "Blocked by unmet criterion: Probation completed (currently false).",
       "citation": "Cal. Penal Code \u00a7 1203.4; Judicial Council forms CR-180/CR-181",
       "next_step": null
+    },
+    {
+      "node_id": "m_prop_47",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Offense is a Prop 47-eligible category (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1170.18 (Proposition 47)",
+      "next_step": null
     }
   ]
 }
