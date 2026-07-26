@@ -65,6 +65,14 @@
       "next_step": null
     },
     {
+      "node_id": "m_pc_1203_4",
+      "type": "mechanism",
+      "status": "blocked",
+      "detail": "Blocked by unmet criterion: Current offense level is a misdemeanor (currently false).",
+      "citation": "Cal. Penal Code \u00a7 1203.4; Judicial Council forms CR-180/CR-181",
+      "next_step": null
+    },
+    {
       "node_id": "m_prop_47",
       "type": "mechanism",
       "status": "fired",

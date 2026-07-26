@@ -233,6 +233,13 @@ walker:pub pathfinder {
         steps: list[dict[str, any]] = [];
 
     can start with Root entry {
+        # The graph outlives a single run (repeat scenarios in main.jac,
+        # served walkers via `jac start`), and evaluate_mechanisms only logs
+        # status *changes* -- stale status from a prior run would suppress
+        # this run's blocked/fired log entries.
+        for m in [-->[?:mechanism]] {
+            m.status = "unreached";
+        }
         visit [-->[?:criterion]] else {
             build_graph();
             visit [-->[?:criterion]];
