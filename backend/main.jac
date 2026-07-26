@@ -12,7 +12,8 @@ scope. Run with:
     jac run main.jac
 """
 
-import from graph { build_graph, pathfinder }
+import from graph { pathfinder }
+import from extract { extract }
 import json;
 
 glob FACTS_ELIGIBLE: dict[str, any] = {
@@ -59,7 +60,6 @@ def run_scenario(name: str, facts: dict[str, any]) -> None {
 }
 
 with entry:__main__ {
-    build_graph();
     run_scenario("eligible", FACTS_ELIGIBLE);
     run_scenario("blocked", FACTS_BLOCKED);
     run_scenario("cascade", FACTS_CASCADE);

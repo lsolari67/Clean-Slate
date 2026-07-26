@@ -233,7 +233,10 @@ walker:pub pathfinder {
         steps: list[dict[str, any]] = [];
 
     can start with Root entry {
-        visit [-->[?:criterion]];
+        visit [-->[?:criterion]] else {
+            build_graph();
+            visit [-->[?:criterion]];
+        }
     }
 
     can stamp with criterion entry {

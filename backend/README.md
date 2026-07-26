@@ -8,10 +8,16 @@ No Python helpers, no LLM calls yet — everything here is `.jac`.
 - `graph.jac` — the type system (`criterion` / `mechanism` nodes,
   `eligibility` / `cascade` edges), the fact→criterion evaluation rules,
   the mechanism/cascade re-evaluation loop, and the `pathfinder` walker.
-- `main.jac` — builds the graph once and runs three hardcoded fact sets
-  through it, printing (and saving to `output/`) each traversal log.
+  `pathfinder` builds the shared graph itself, lazily, the first time it's
+  visited on a given root -- so it works identically under `jac run` (one
+  in-memory root) and `jac start` (one root per authenticated user).
+- `extract.jac` — stub fact extraction: keyword/regex matching over the
+  raw text, no LLM yet. Same output shape `pathfinder` expects, plus two
+  display-only fields (`year`, `current_status`) for the frontend's chips.
+- `main.jac` — CLI entry point. Runs three hardcoded fact sets through
+  `pathfinder`, printing (and saving to `output/`) each traversal log.
 
-## Run it
+## Run it standalone (no server)
 
 ```bash
 cd backend
@@ -19,13 +25,43 @@ jac run main.jac
 ```
 
 Prints all three scenarios and writes `output/eligible.json`,
-`output/blocked.json`, `output/cascade.json` — each matching the frontend's
-mock contract: `{ "steps": [{node_id, type, status, detail, citation,
+`output/blocked.json`, `output/cascade.json` — each matching the output
+contract: `{ "steps": [{node_id, type, status, detail, citation,
 next_step}, ...] }`.
 
 (You'll also see a raw, unformatted echo of each `report`ed list above the
 pretty JSON — that's `jac run`'s own console echo of `report` calls, not
 an error.)
+
+## Run it as a server (what the frontend talks to)
+
+```bash
+cd backend
+jac start main.jac --port 8123 --no_client
+```
+
+Both walkers are marked `walker:pub`, which Jac's server maps to
+`auth: False` automatically -- no login/register/Bearer-token flow needed,
+they're just open POST endpoints (confirmed empirically; `jac start
+--faux` prints a generic "(Authenticated)" section header for all walkers
+regardless of per-walker `:pub` status, which is misleading -- the actual
+per-walker auth check does honor `:pub`):
+
+- `POST /walker/extract` — body `{"text": "..."}` → the reported facts
+  dict is at `data.result.reports[0]`.
+- `POST /walker/pathfinder` — body `{"facts": {...}}` → the traversal log
+  is at `data.result.steps` (also mirrored at `data.result.reports[0]`).
+
+CORS is wide open (`Access-Control-Allow-Origin: *`) so the frontend can
+hit this from a `file://` page or any port with no extra config.
+
+The frontend (`frontend/index.html`) has a "Live backend" checkbox next to
+"Find My Paths" -- off by default (mock), check it to route through this
+server. The canned-demo and counter-case buttons always use the mock path
+regardless of that checkbox, since they're the guaranteed zero-network
+fallback. `API_BASE` in the frontend's `<script>` is hardcoded to
+`http://localhost:8123` -- change it there if you serve on a different
+port.
 
 ## What's implemented
 
@@ -49,8 +85,6 @@ an error.)
 - No Prop 64, no SB 731/AB 1076.
 - The `$950` Prop 47 property threshold is a TODO — verify against the
   official Courts Prop 47 PDF before the demo.
-- `pathfinder` is marked `walker:pub` so it's already REST-servable via
-  `jac start` (its `facts` field becomes the request body, `report`
-  becomes the response), but standing up and testing that server is
-  deferred per the spec's own fallback allowance — the stdout/file output
-  above is the verified path for now.
+- `extract`'s keyword matching is a stub, not real NLP -- it's easy to
+  fool with phrasing it doesn't recognize. Swapping its body for a
+  `by llm()` call is the next phase; the output contract won't change.
